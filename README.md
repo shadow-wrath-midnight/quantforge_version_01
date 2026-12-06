@@ -1,49 +1,137 @@
-# quantforge_version_01
-A Python-based quantitative research and financial analytics framework for financial data processing, statistical analysis, portfolio research, and systematic strategy development.
-
 # QuantForge
 
-### A Python-Based Quantitative Finance Research Project
+**A research-grade Python toolkit for systematic portfolio research.**
 
-**Status: Version 1.0 — Personal Research & Development**
+QuantForge provides a transparent workflow for market-data validation, factor construction,
+portfolio formation, realistic daily backtesting, performance attribution, and risk analysis.
+It is designed as an extensible engineering project rather than a black-box strategy optimizer.
 
-QuantForge is a personal software development project exploring the application of Python to quantitative finance, financial data engineering, and statistical research.
+> **Research software, not investment advice.** Historical simulations are not forecasts.
+> The included sample data is synthetic. Real-world results depend on data quality, corporate
+> actions, execution assumptions, universe construction, and point-in-time availability.
 
-The project serves as an opportunity to develop and demonstrate practical programming skills through the construction of modular financial research tools, data processing pipelines, and quantitative analytical components.
+## Highlights
 
-### Project Objectives
+- Strict OHLCV validation and explicit missing-data handling.
+- Momentum, volatility, and value-factor primitives.
+- Cross-sectional score normalization and long-only portfolio construction.
+- Daily backtesting with next-period execution, turnover, configurable commissions and slippage.
+- Annualized return/volatility, Sharpe, Sortino, drawdown, CAGR, and Calmar metrics.
+- Historical VaR and CVaR, covariance estimates, and portfolio risk contributions.
+- Walk-forward date splits and statistical utilities.
+- Deterministic synthetic dataset and end-to-end example.
+- Typed configuration, structured exceptions, logging, CLI, and unit tests.
 
-- Develop a modular Python architecture for quantitative financial research.
-- Explore financial data acquisition, storage, and processing.
-- Implement statistical and mathematical methods relevant to quantitative finance.
-- Build reusable analytical components and research workflows.
-- Apply software engineering principles, including testing, documentation, and version control.
+## Quick start
 
-### Development Philosophy
+Python 3.10 or newer is required.
 
-QuantForge is an evolving educational and research project. Version 1.0 represents an initial implementation rather than a finished software product.
+```bash
+git clone https://github.com/YOUR_USERNAME/quantforge.git
+cd quantforge
+python -m venv .venv
+source .venv/bin/activate          # Windows: .venv\Scripts\activate
+pip install -e ".[dev]"
+pytest
+```
 
-The emphasis is on experimentation, learning, code quality, and developing a deeper understanding of the intersection between software engineering and quantitative finance.
+Run the end-to-end demo:
 
-### Disclaimer
+```bash
+python examples/run_demo.py
+```
 
-QuantForge is not a production trading system and is not intended for live trading or investment decision-making.
+Create synthetic OHLCV data:
 
-The project is published primarily as a programming portfolio and educational exercise. Its components should be considered experimental and may be incomplete, subject to change, or unsuitable for production use.
+```bash
+quantforge make-data --output data/sample_prices.csv
+```
 
-### Technology Stack
+Run a momentum backtest:
 
-- Python
-- NumPy
-- Pandas
-- Jupyter Notebooks
-- Statistical and numerical computing libraries
+```bash
+quantforge backtest data/sample_prices.csv --lookback 126 --top-n 5 --cost-bps 10
+```
 
-*Additional technologies and dependencies are documented within the project.*
+## Project layout
 
----
+```text
+quantforge/
+├── quantforge/
+│   ├── analytics/       # Return and performance statistics
+│   ├── backtesting/     # Portfolio simulator and result objects
+│   ├── data/            # Schemas, validation, CSV and synthetic data
+│   ├── factors/         # Momentum, volatility, value and scoring
+│   ├── portfolio/       # Weight construction and constraints
+│   ├── risk/            # VaR, CVaR, covariance and risk contribution
+│   ├── research/        # Walk-forward splits and statistical tests
+│   ├── config.py
+│   ├── cli.py
+│   └── exceptions.py
+├── examples/
+├── tests/
+└── docs/
+```
 
-**Project:** QuantForge  
-**Version:** 1.0  
-**Category:** Personal Research / Educational Software Development
+## Data contract
 
+CSV input uses one row per asset per session and these columns:
+
+| Column | Meaning |
+|---|---|
+| `date` | Session date, parseable by pandas |
+| `symbol` | Stable instrument identifier |
+| `open`, `high`, `low`, `close` | Unadjusted or consistently adjusted prices |
+| `volume` | Non-negative traded volume |
+
+Prices must be positive. For production research, use consistently split/dividend-adjusted
+prices and point-in-time identifiers. Do not combine adjusted close with unadjusted OHLC
+without documenting the consequences. QuantForge does not currently resolve delistings,
+ticker changes, dividends, or corporate actions automatically.
+
+## Methodology and timing
+
+The sample momentum strategy calculates signals using closing prices through session *t*,
+then applies target weights during session *t+1*. This one-session delay avoids using the
+same close both to observe a signal and to claim execution at that close. The simulator
+charges estimated costs on changes in target weights. It assumes daily close-to-close asset
+returns and does not model intraday fills, market impact, borrow fees, taxes, or partial fills.
+
+The demo uses a simple long-only equal-weight selection among the top-ranked eligible assets.
+The strategy is intentionally interpretable; it is not presented as an alpha claim.
+
+### Important research caveats
+
+1. **Look-ahead bias:** signals are lagged before portfolio returns are applied.
+2. **Survivorship bias:** the demo universe is synthetic and does not solve historical universe
+   membership. Real studies should use point-in-time constituents and include delisted assets.
+3. **Corporate actions:** ensure prices and total-return assumptions are internally consistent.
+4. **Parameter mining:** evaluate a predeclared parameter set and use untouched out-of-sample data.
+5. **Costs:** cost basis points are a simple approximation, not a market-impact model.
+6. **Missing observations:** missing asset prices are not silently forward-filled by the engine.
+
+## Architecture
+
+- Public functions validate inputs at module boundaries.
+- Core calculations are pure functions where practical.
+- `BacktestEngine` owns execution timing and cost application.
+- `BacktestResult` is an immutable result container around aligned pandas objects.
+- Configuration is explicit and serializable.
+
+See [architecture notes](docs/architecture.md), [methodology](docs/methodology.md),
+and [development guide](docs/development.md).
+
+## Extending the project
+
+Good next engineering milestones:
+
+- Point-in-time fundamental data store with publication timestamps.
+- Historical universe membership and delisting-return support.
+- Event-driven execution simulator with orders, fills, and partial fills.
+- Factor neutralization and Fama–MacBeth regressions.
+- PostgreSQL repository implementation and data lineage.
+- Walk-forward hyperparameter evaluation with multiple-testing controls.
+
+## License
+
+MIT.
